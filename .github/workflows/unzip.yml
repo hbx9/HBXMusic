@@ -1,0 +1,46 @@
+name: Unzip Direct to Main
+
+on:
+  workflow_dispatch:
+
+jobs:
+  unzip-main:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract zip and flatten directory
+        run: |
+          ZIP_FILE="HBXMusic.zip"
+          
+          if [ -f "$ZIP_FILE" ]; then
+            echo "Found $ZIP_FILE. Extracting..."
+            
+            # সাময়িকভাবে একটি আলাদা ফোল্ডারে এক্সট্রাক্ট করা হচ্ছে
+            mkdir -p temp_extracted
+            unzip -o "$ZIP_FILE" -d temp_extracted/
+            
+            echo "Moving files from nested folder to root directory..."
+            # temp_extracted এর ভেতরের সব ফাইল ও হিডেন ফাইলসহ রুট ডিরেক্টরিতে নিয়ে আসা
+            shopt -s dotglob
+            mv temp_extracted/*/* temp_extracted/.[^.]* . 2>/dev/null || true
+            
+            # অতিরিক্ত ফোল্ডার ও জিপ ফাইলটি ডিলিট করে দেওয়া
+            rm -rf temp_extracted "$ZIP_FILE"
+            
+            echo "Directory flattened successfully!"
+          else
+            echo "Error: '$ZIP_FILE' paoa jayni!"
+            exit 1
+          fi
+
+      - name: Commit and push flattened files to main
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.io"
+          git add --all
+          git commit -m "Flattened and moved extracted files directly to root for Render"
+          git push
