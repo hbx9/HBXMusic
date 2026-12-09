@@ -1,0 +1,25 @@
+name: Delete All in Main
+
+on:
+  workflow_dispatch:
+
+jobs:
+  delete-main:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clean root directory
+        run: |
+          find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.github' -exec rm -rf {} +
+
+      - name: Commit and push changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.io"
+          git add --all
+          git commit -m "Direct root directory cleanup"
+          git push
